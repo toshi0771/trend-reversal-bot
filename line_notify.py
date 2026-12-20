@@ -1,5 +1,5 @@
 """
-LINE Messaging API でトレンド転換シグナルをpush通知するモジュール。
+LINE Messaging API でスクイーズ(EMA収束)シグナルをpush通知するモジュール。
 
 前提:
   - .env に LINE_CHANNEL_ACCESS_TOKEN と LINE_USER_ID を設定しておくこと
@@ -16,6 +16,8 @@ from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
+
+from squeeze_signal import SQUEEZE_PCT
 
 ENV_PATH = Path(__file__).resolve().parent / ".env"
 load_dotenv(dotenv_path=ENV_PATH)
@@ -48,20 +50,25 @@ def send_line_message(text: str) -> bool:
 
 
 def format_touch_message(touched: list[dict]) -> str:
-    """新規タッチ銘柄のリストをLINE通知用テキストに整形する。"""
+    """新規スクイーズ銘柄のリストをLINE通知用テキストに整形する(幅の狭い順)。"""
     if not touched:
         return ""
 
-    lines = [f"📈 トレンド転換シグナル検出 ({len(touched)}件)", ""]
-    for t in touched:
+    items = sorted(touched, key=lambda t: t["spread_pct"])
+    lines = [
+        f"📉 スクイーズ検出 ({len(items)}件)",
+        f"10・20・50EMAが終値の{SQUEEZE_PCT:g}%以内に収束",
+        "",
+    ]
+    for t in items:
         lines.append(
             f"■ {t['symbol']} ({t['asset_class']})\n"
-            f"  終値: {t['close']:.4f}\n"
-            f"  20EMA: {t['ema20']:.4f} / 50EMA: {t['ema50']:.4f}"
+            f"  終値: {t['close']:.4f} / 幅: {t['spread_pct']:.2f}%"
         )
     return "\n".join(lines)
 
 
 if __name__ == "__main__":
     # 単体テスト: ダミーメッセージ送信
-    send_line_message("トレンド転換Bot: 通知テストです。このメッセージが届けば連携成功です。")
+    send_line_message("EMA Bot: 通知テストです。このメッセージが届けば連携成功です。")
+    
