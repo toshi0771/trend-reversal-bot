@@ -4,7 +4,7 @@ from typing import Optional
 
 import pandas as pd
 
-SQUEEZE_PCT = 2.0          # しきい値(%)。件数を見て変更できる
+SQUEEZE_PCT = 1.0          # しきい値(%)。件数を見て変更できる
 EMA_SPANS = (10, 20, 50)   # 使うEMA
 
 
