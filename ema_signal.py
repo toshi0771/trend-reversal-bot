@@ -69,6 +69,7 @@ def fetch_ohlc(ticker: str, period: str = "1y", interval: str = "1d") -> Optiona
     """yfinanceでOHLCを取得する。取得失敗時はNoneを返す。"""
     try:
         df = yf.Ticker(ticker).history(period=period, interval=interval)
+        df = df.dropna(subset=["Close"])
         if df.empty:
             print(f"[WARN] データが空: {ticker}")
             return None
